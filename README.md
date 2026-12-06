@@ -1,5 +1,7 @@
 # dsh-tool-ai-assist
 
+[![CI](https://github.com/LStar404/dsh-tool-ai-assist/actions/workflows/ci.yml/badge.svg)](https://github.com/LStar404/dsh-tool-ai-assist/actions/workflows/ci.yml)
+
 DeepSeek Harness（DSH）双模型辅助插件：让主执行 Agent 保留全部本地工具，在需要架构决策、数学推导或编写非琐碎代码时，调用任意外部纯文本强模型（OpenAI / DeepSeek / Claude / OpenRouter / 本地模型等）协同完成，并可选开启**硬闸门**防止主模型擅自大改源码。
 
 ## 特性
@@ -62,6 +64,16 @@ dsh plugin --profile desktop add github:LStar404/dsh-tool-ai-assist
 ```
 
 凭据可通过 DSH 凭据管理存入 `keyRef` 对应的键，或直接设置同名环境变量。
+
+## 测试
+
+```bash
+npm install --no-save --no-package-lock @deepseek-ai/schemastery
+node test/config.test.mjs
+```
+
+离线自测，不发任何网络请求：校验模块形状、三种 `apiFormat` 的接受与非法值拒绝、
+默认值与闸门参数、`toolName`/`assistantLabel` 覆盖。CI 在 Node 20 与 22 上跑同一份测试。
 
 ## License
 
