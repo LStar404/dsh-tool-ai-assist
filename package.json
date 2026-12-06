@@ -1,0 +1,36 @@
+{
+  "name": "dsh-tool-ai-assist",
+  "version": "1.0.0",
+  "description": "Two-model coding & reasoning plugin for DeepSeek Harness: consult any external AI model (OpenAI Chat, OpenAI Responses, or Anthropic API) with an optional self-edit gate.",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "files": [
+    "lib",
+    "cordis.patch.yml",
+    "package.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "cordis",
+    "plugin",
+    "ai-assist",
+    "two-model"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.0.1",
+    "@deepseek-ai/schemastery": "*"
+  }
+}

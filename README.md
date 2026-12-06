@@ -1,0 +1,68 @@
+# dsh-tool-ai-assist
+
+DeepSeek Harness（DSH）双模型辅助插件：让主执行 Agent 保留全部本地工具，在需要架构决策、数学推导或编写非琐碎代码时，调用任意外部纯文本强模型（OpenAI / DeepSeek / Claude / OpenRouter / 本地模型等）协同完成，并可选开启**硬闸门**防止主模型擅自大改源码。
+
+## 特性
+
+- **任意 AI 提供商**：支持 3 种主流协议（`apiFormat`）：
+  - `openai-chat`（默认）：`/chat/completions`，兼容 OpenAI、DeepSeek、OpenRouter、NewAPI、OneAPI、Ollama、vLLM 等。
+  - `openai-responses`：`/responses`，兼容 OpenAI Responses API 及支持该格式的中转。
+  - `anthropic`：`/messages`，兼容原生 Anthropic Claude API。
+- **两个核心工具**：
+  - `ask_ai(prompt)`（工具名可通过 `toolName` 自定义）：纯思考请教（架构选型、算法、根因排查、数学推导、代码 Review）。
+  - `ask_ai_code(task, paths[])`：自动读取会话工作目录下的指定文件并连同任务发给外部模型，拿回完整文件或统一 diff 后由主模型落盘并验证。
+- **硬闸门（可关闭或调参）**：
+  - 按「开局基础额度 + 外部模型返回代码量 × 倍率」动态发放主模型自改额度；
+  - 放行极琐碎修改（`<= trivialChars`）与 `.md` / `.txt` / 数据文件；
+  - 限制连续无请教自改次数（`maxConsecutiveSelfEdits`）与周期性推导复核（`consultEveryActions`）。
+
+## 安装
+
+### 方式一：DSH 插件管理器 / 命令行
+
+```bash
+dsh plugin --profile desktop add github:LStar404/dsh-tool-ai-assist
+```
+
+或在 DSH 桌面版：**设置 → 插件 → 安装插件**，填入 `https://github.com/LStar404/dsh-tool-ai-assist`。
+
+### 方式二：在 Agent 预设中启用
+
+本插件默认不会污染普通会话（`cordis.patch.yml` 为空数组），建议在 profile 的 `cordis.patch.yml` 中新建一个预设（如 `AI 辅助`）并挂载 `dsh-tool-ai-assist`：
+
+```yaml
+- insert:
+    - id: preset-ai-assist
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: ai-assist
+        name: AI 辅助
+        description: 标准工具 + 外部强模型顾问（ask_ai / ask_ai_code）
+        order: 2
+        plugins:
+          # ...标准预设插件...
+          - id: tool-ai-assist
+            name: 'dsh-tool-ai-assist'
+            config:
+              apiFormat: 'openai-chat' # openai-chat | openai-responses | anthropic
+              baseUrl: 'https://api.deepseek.com/v1'
+              model: 'deepseek-reasoner'
+              keyRef: 'AI_ASSIST_API_KEY'
+              toolName: 'ask_ai'
+              assistantLabel: 'AI'
+              maxTokens: 16384
+              gate:
+                enabled: true
+                trivialChars: 60
+                freeChars: 1200
+                refillRatio: 1.3
+                refillBase: 2000
+                maxConsecutiveSelfEdits: 12
+                consultEveryActions: 25
+```
+
+凭据可通过 DSH 凭据管理存入 `keyRef` 对应的键，或直接设置同名环境变量。
+
+## License
+
+MIT
