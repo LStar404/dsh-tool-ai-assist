@@ -17,6 +17,10 @@ DeepSeek Harness（DSH）双模型辅助插件：让主执行 Agent 保留全部
   - 按「开局基础额度 + 外部模型返回代码量 × 倍率」动态发放主模型自改额度；
   - 放行极琐碎修改（`<= trivialChars`）与 `.md` / `.txt` / 数据文件；
   - 限制连续无请教自改次数（`maxConsecutiveSelfEdits`）与周期性推导复核（`consultEveryActions`）。
+- **读取边界（默认安全）**：
+  - `ask_ai_code` 默认**拒绝**读取工作区之外的路径，也**拒绝**密钥/凭据类文件（`.env`、`*.pem`、`*.key`、`id_rsa`、`.ssh/`、`.aws/`、`.npmrc` 等）——因为读到的内容会被原文发往外部端点；
+  - 确实需要时显式打开 `allowSensitiveFiles` / `allowOutsideWorkspace`（见下方配置）。
+  - `.env.example` / `.env.sample` / `.env.template` 这类模板不受影响。
 
 ## 安装
 
@@ -53,6 +57,9 @@ dsh plugin --profile desktop add github:LStar404/dsh-tool-ai-assist
               toolName: 'ask_ai'
               assistantLabel: 'AI'
               maxTokens: 16384
+              # 读取边界（可选，默认即安全）
+              allowSensitiveFiles: false # 允许把 .env/私钥 发给外部模型
+              allowOutsideWorkspace: false # 允许读取会话工作区之外的路径
               gate:
                 enabled: true
                 trivialChars: 60
@@ -69,11 +76,18 @@ dsh plugin --profile desktop add github:LStar404/dsh-tool-ai-assist
 
 ```bash
 npm install --no-save --no-package-lock @deepseek-ai/schemastery
-node test/config.test.mjs
+node --test test/*.test.mjs
 ```
 
-离线自测，不发任何网络请求：校验模块形状、三种 `apiFormat` 的接受与非法值拒绝、
-默认值与闸门参数、`toolName`/`assistantLabel` 覆盖。CI 在 Node 20 与 22 上跑同一份测试。
+全部离线，不发任何真实网络请求（端到端用例用假 `fetch` 喂 SSE 流）：
+
+- `config.test.mjs`：模块形状、三种 `apiFormat` 的接受与非法值拒绝、默认值与闸门参数、`toolName`/`assistantLabel` 覆盖。
+- `stream.test.mjs`：SSE 分帧（LF / CRLF / 单独 CR、逐字节切分、多行 data、`[DONE]`、残留帧 flush）。
+- `streaming-e2e.test.mjs`：驱动真实 `execute()`，覆盖 CRLF 网关、Anthropic `event:` 行、provider 错误帧。
+- `truncation-e2e.test.mjs`：回答被 `max_tokens` 截断时必须显式失败、保留半截文本、**不发放编辑额度**。
+- `security.test.mjs`：`.env` / 私钥 / 工作区外路径默认被拒且不发出请求；逃生口有效；正常源码不受影响。
+
+CI 在 Node 20 与 22 上跑同一组测试。
 
 ## License
 
