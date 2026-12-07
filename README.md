@@ -16,7 +16,11 @@ DeepSeek Harness（DSH）双模型辅助插件：让主执行 Agent 保留全部
 - **硬闸门（可关闭或调参）**：
   - 按「开局基础额度 + 外部模型返回代码量 × 倍率」动态发放主模型自改额度；
   - 放行极琐碎修改（`<= trivialChars`）与 `.md` / `.txt` / 数据文件；
-  - 限制连续无请教自改次数（`maxConsecutiveSelfEdits`）与周期性推导复核（`consultEveryActions`）。
+  - 限制连续无请教自改次数（`maxConsecutiveSelfEdits`）与周期性推导复核（`consultEveryActions`）；
+  - **注意两者的关系**：谁先到谁触发。`consultEveryActions` 大于 `maxConsecutiveSelfEdits` 时，
+    周期分支永远轮不到（出厂默认 25 > 12 即属此情形），插件会发一个 `ai-assist/config-warning` 事件提示。
+  - 可选增强（默认关闭）：`shellDetection: "strict"` 补齐 `sed -i` / `git apply` / `cp` 覆盖源码等九类间接写法；
+    `trivialBudgetChars` 给"≤60 字符微改永久免费"设一个会话级累计上界。
 - **读取边界（默认安全）**：
   - `ask_ai_code` 默认**拒绝**读取工作区之外的路径，也**拒绝**密钥/凭据类文件（`.env`、`*.pem`、`*.key`、`id_rsa`、`.ssh/`、`.aws/`、`.npmrc` 等）——因为读到的内容会被原文发往外部端点；
   - 确实需要时显式打开 `allowSensitiveFiles` / `allowOutsideWorkspace`（见下方配置）。
@@ -68,6 +72,9 @@ dsh plugin --profile desktop add github:LStar404/dsh-tool-ai-assist
                 refillBase: 2000
                 maxConsecutiveSelfEdits: 12
                 consultEveryActions: 25
+                # 可选增强（默认值即旧行为）
+                shellDetection: 'legacy' # legacy | strict
+                trivialBudgetChars: 0 # 0 = 不设累计上界
 ```
 
 凭据可通过 DSH 凭据管理存入 `keyRef` 对应的键，或直接设置同名环境变量。
@@ -86,6 +93,8 @@ node --test test/*.test.mjs
 - `streaming-e2e.test.mjs`：驱动真实 `execute()`，覆盖 CRLF 网关、Anthropic `event:` 行、provider 错误帧。
 - `truncation-e2e.test.mjs`：回答被 `max_tokens` 截断时必须显式失败、保留半截文本、**不发放编辑额度**。
 - `security.test.mjs`：`.env` / 私钥 / 工作区外路径默认被拒且不发出请求；逃生口有效；正常源码不受影响。
+- `gate-options.test.mjs`：`shellDetection=strict` 补齐九类绕过且不误伤构建命令；`trivialBudgetChars` 累计生效；
+  默认档位与旧行为逐字一致；死配置（period > streak）会发警告。
 
 CI 在 Node 20 与 22 上跑同一组测试。
 
