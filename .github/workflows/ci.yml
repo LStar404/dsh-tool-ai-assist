@@ -22,6 +22,10 @@ jobs:
       - name: Install peer dependency
         run: npm install --no-save --no-package-lock @deepseek-ai/schemastery
       - name: Syntax check
-        run: node --check lib/index.js
-      - name: Offline self-test
-        run: node test/config.test.mjs
+        run: |
+          node --check lib/index.js
+          node --check lib/stream.mjs
+      - name: Offline self-tests
+        # Every test file is offline: no network, no API keys. The end-to-end ones stub
+        # globalThis.fetch with fake SSE streams, so they exercise the real parse path.
+        run: node --test test/*.test.mjs
