@@ -43,6 +43,16 @@ DeepSeek Harness（DSH）双模型辅助插件：让主执行 Agent 保留全部
 
   开启后 `gate.freeChars` / `refillRatio` / `refillBase` / `maxConsecutiveSelfEdits` / `consultEveryActions`
   不再参与裁决（会发 `ai-assist/config-warning` 提示）；`gate.shellDetection` 仍然生效。
+
+  **额度要写在 `policy.options` 里**：`gate.freeChars` 不迁移到策略模式。
+  ```yaml
+  policy:
+    mode: s6
+    options:
+      freeChars: 1200      # 开局引导额度；不写就用策略默认值（也是 1200）
+      refillRatio: 1.3     # 咨询返回的每个字符换多少额度
+  ```
+  这一点是刻意的：两套默认值同时存在会造出两个真相源，所以策略模式只用 `policy.options`。
 - **读取边界（默认安全）**：
   - `ask_ai_code` 默认**拒绝**读取工作区之外的路径，也**拒绝**密钥/凭据类文件（`.env`、`*.pem`、`*.key`、`id_rsa`、`.ssh/`、`.aws/`、`.npmrc` 等）——因为读到的内容会被原文发往外部端点；
   - 确实需要时显式打开 `allowSensitiveFiles` / `allowOutsideWorkspace`（见下方配置）。
