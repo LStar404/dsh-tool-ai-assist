@@ -21,6 +21,28 @@ DeepSeek Harness（DSH）双模型辅助插件：让主执行 Agent 保留全部
     周期分支永远轮不到（出厂默认 25 > 12 即属此情形），插件会发一个 `ai-assist/config-warning` 事件提示。
   - 可选增强（默认关闭）：`shellDetection: "strict"` 补齐 `sed -i` / `git apply` / `cp` 覆盖源码等九类间接写法；
     `trivialBudgetChars` 给"≤60 字符微改永久免费"设一个会话级累计上界。
+- **可选：策略引擎接管闸门（`policy.mode`，默认关闭）**：
+  把上面那套固定语义的闸门替换成可插拔策略。**不写 `policy` 配置时行为逐位不变**。
+  ```yaml
+  policy:
+    mode: legacy     # legacy（默认）| s0 s1 s2 s3 s3p s4 s5 s5b s6 s7 s9
+    options: {}      # 仅 mode != legacy 时生效，留空 = 用策略自带默认值
+  ```
+  | mode | 含义 | 什么时候有用 |
+  | --- | --- | --- |
+  | `legacy` | 现有 `gate.*` 记账（默认） | 一切情况；与旧版行为完全一致 |
+  | `s1` | 只记录，不拦 | 想先观察模型的自然求助行为 |
+  | `s3` | 字符额度 + 连续自改上限 | 与 `legacy` 语义最接近的等价物 |
+  | `s6` | **范围绑定**：咨询只授权它覆盖的那些文件 | 想避免「问一次就解锁全仓库」 |
+  | `s9` | **咨询速率上限**：短时间内问太多次会被拒绝并要求先干活 | 模型过度咨询、把预算烧在提问上 |
+  | 其余 | `s0/s2/s3p/s4/s5/s5b/s7` | 见项目研究文档 `results.md` |
+
+  ⚠️ **`s6`/`s7` 的编辑权只来自 `ask_ai_code`**（纯思考的 `ask_ai` 不产生任何文件授权）。
+  只用 `ask_ai` 的用户在这两个模式下会持续被拦——拦阻信息里会明确要求改用 `ask_ai_code`。
+  两种都已注册，所以不会真的锁死。
+
+  开启后 `gate.freeChars` / `refillRatio` / `refillBase` / `maxConsecutiveSelfEdits` / `consultEveryActions`
+  不再参与裁决（会发 `ai-assist/config-warning` 提示）；`gate.shellDetection` 仍然生效。
 - **读取边界（默认安全）**：
   - `ask_ai_code` 默认**拒绝**读取工作区之外的路径，也**拒绝**密钥/凭据类文件（`.env`、`*.pem`、`*.key`、`id_rsa`、`.ssh/`、`.aws/`、`.npmrc` 等）——因为读到的内容会被原文发往外部端点；
   - 确实需要时显式打开 `allowSensitiveFiles` / `allowOutsideWorkspace`（见下方配置）。
