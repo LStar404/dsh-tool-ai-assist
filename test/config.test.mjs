@@ -22,6 +22,31 @@ check('default maxTokens', defaults.maxTokens === 16384, String(defaults.maxToke
 check('gate on by default', defaults.gate?.enabled === true)
 check('gate defaults', defaults.gate?.trivialChars === 60 && defaults.gate?.freeChars === 1200 && defaults.gate?.refillRatio === 1.3 && defaults.gate?.refillBase === 2000 && defaults.gate?.maxConsecutiveSelfEdits === 12 && defaults.gate?.consultEveryActions === 25)
 
+// ── 加入 policy.mode 之后，既有默认值必须一个都没动 ──────────────────────────
+// 市场审核通过的是**没有 policy 块**的版本；新功能必须在默认路径上完全隐身。
+{
+	const frozen = {
+		apiFormat: 'openai-chat',
+		toolName: 'ask_ai',
+		assistantLabel: 'AI',
+		maxTokens: 16384,
+		'gate.enabled': true,
+		'gate.trivialChars': 60,
+		'gate.freeChars': 1200,
+		'gate.refillRatio': 1.3,
+		'gate.refillBase': 2000,
+		'gate.maxConsecutiveSelfEdits': 12,
+		'gate.consultEveryActions': 25,
+		'gate.shellDetection': 'legacy',
+		'gate.trivialBudgetChars': 0,
+	}
+	const get = (o, path) => path.split('.').reduce((x, k) => (x == null ? undefined : x[k]), o)
+	const changed = Object.entries(frozen).filter(([k, v]) => get(defaults, k) !== v)
+	check('13 个既有默认值全部未变', changed.length === 0, changed.map(([k]) => k).join(', '))
+	check('policy.mode 默认 legacy', defaults.policy?.mode === 'legacy', String(defaults.policy?.mode))
+	check('policy.options 默认空对象', typeof defaults.policy?.options === 'object', String(defaults.policy?.options))
+}
+
 for (const format of ['openai-chat', 'openai-responses', 'anthropic']) {
 	const parsed = mod.Config({ apiFormat: format, baseUrl: 'https://example.test/v1', model: 'm', keyRef: 'K' })
 	check('accepts apiFormat ' + format, parsed.apiFormat === format, parsed.apiFormat)
